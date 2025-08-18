@@ -40,8 +40,9 @@ class GameTracker {
             // Debug logging
             if (currentActivity) {
                 logger.debug(`${member.user.tag} is playing: ${currentActivity.name}`);
-                if (games[currentActivity.name]) {
-                    logger.debug(`Game ${currentActivity.name} is tracked!`);
+                const gameConfig = this.findGameConfig(games, currentActivity.name);
+                if (gameConfig) {
+                    logger.debug(`Game ${currentActivity.name} is tracked! (matched: ${gameConfig.matchedName})`);
                 } else {
                     logger.debug(`Game ${currentActivity.name} is NOT tracked`);
                 }
@@ -59,7 +60,8 @@ class GameTracker {
             }
             
             // User started playing a tracked multiplayer game
-            if (currentActivity && games[currentActivity.name] && !wasPlaying) {
+            const gameConfig = currentActivity ? this.findGameConfig(games, currentActivity.name) : null;
+            if (currentActivity && gameConfig && !wasPlaying) {
                 logger.debug(`Checking multiplayer status for ${currentActivity.name}...`);
                 logger.debug(`Activity details:`, {
                     name: currentActivity.name,
@@ -74,13 +76,13 @@ class GameTracker {
                 
                 if (isMultiplayer) {
                     this.activeUsers.set(userId, {
-                        game: currentActivity.name,
+                        game: gameConfig.matchedName, // Use the matched name from config
                         startTime: Date.now(),
                         lastUpdate: Date.now(),
                         guildId: member.guild.id
                     });
                     
-                    logger.info(`Started tracking ${currentActivity.name} for ${member.user.tag}`);
+                    logger.info(`Started tracking ${gameConfig.matchedName} for ${member.user.tag}`);
                 } else {
                     logger.debug(`Not tracking ${currentActivity.name} for ${member.user.tag} - not detected as multiplayer`);
                 }
@@ -130,8 +132,8 @@ class GameTracker {
         
         // For games like Valorant, if we have any rich presence data, assume it's multiplayer
         // since the game is inherently multiplayer
-        const alwaysMultiplayerGames = ['Valorant', 'League of Legends', 'Counter-Strike 2', 'Overwatch 2'];
-        if (alwaysMultiplayerGames.includes(activity.name) && (activity.details || activity.state)) {
+        const alwaysMultiplayerGames = ['valorant', 'league of legends', 'counter-strike 2', 'overwatch 2'];
+        if (alwaysMultiplayerGames.includes(activity.name.toLowerCase()) && (activity.details || activity.state)) {
             logger.debug(`Multiplayer assumed for ${activity.name} with rich presence`);
             return true;
         }
@@ -210,6 +212,23 @@ class GameTracker {
             logger.error('Error reading games config:', error);
             return {};
         }
+    }
+    
+    findGameConfig(games, activityName) {
+        // First try exact match
+        if (games[activityName]) {
+            return { ...games[activityName], matchedName: activityName };
+        }
+        
+        // Try case-insensitive match
+        const lowerActivityName = activityName.toLowerCase();
+        for (const [gameName, config] of Object.entries(games)) {
+            if (gameName.toLowerCase() === lowerActivityName) {
+                return { ...config, matchedName: gameName };
+            }
+        }
+        
+        return null;
     }
 }
 

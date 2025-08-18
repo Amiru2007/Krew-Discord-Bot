@@ -1,1 +1,19 @@
-{}
+{
+  "1076701738716897392": {
+    "totalXp": 400,
+    "level": 3,
+    "totalPlayTime": 1,
+    "gameStats": {
+      "Testing": {
+        "xp": 400,
+        "playTime": 1,
+        "sessions": 1
+      }
+    },
+    "guilds": [
+      "1178311886064844870"
+    ],
+    "joinedAt": "2025-08-18T14:07:43.063Z",
+    "lastActive": "2025-08-18T14:07:43.063Z"
+  }
+}
