@@ -59,33 +59,19 @@ class GameTracker {
                 }
             }
             
-            // User started playing a tracked multiplayer game
+            // User started playing a tracked game
             const gameConfig = currentActivity ? this.findGameConfig(games, currentActivity.name) : null;
             if (currentActivity && gameConfig && !wasPlaying) {
-                logger.debug(`Checking multiplayer status for ${currentActivity.name}...`);
-                logger.debug(`Activity details:`, {
-                    name: currentActivity.name,
-                    details: currentActivity.details,
-                    state: currentActivity.state,
-                    party: currentActivity.party
+                logger.debug(`Starting to track ${currentActivity.name} for ${member.user.tag}`);
+                
+                this.activeUsers.set(userId, {
+                    game: gameConfig.matchedName, // Use the matched name from config
+                    startTime: Date.now(),
+                    lastUpdate: Date.now(),
+                    guildId: member.guild.id
                 });
                 
-                // For testing, let's be more lenient with multiplayer detection
-                const isMultiplayer = this.isMultiplayerSession(currentActivity);
-                logger.debug(`Is multiplayer: ${isMultiplayer}`);
-                
-                if (isMultiplayer) {
-                    this.activeUsers.set(userId, {
-                        game: gameConfig.matchedName, // Use the matched name from config
-                        startTime: Date.now(),
-                        lastUpdate: Date.now(),
-                        guildId: member.guild.id
-                    });
-                    
-                    logger.info(`Started tracking ${gameConfig.matchedName} for ${member.user.tag}`);
-                } else {
-                    logger.debug(`Not tracking ${currentActivity.name} for ${member.user.tag} - not detected as multiplayer`);
-                }
+                logger.info(`Started tracking ${gameConfig.matchedName} for ${member.user.tag}`);
             }
             
         } catch (error) {
