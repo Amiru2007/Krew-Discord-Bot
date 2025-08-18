@@ -1,8 +1,8 @@
 {
   "1076701738716897392": {
-    "totalXp": 415,
+    "totalXp": 418,
     "level": 3,
-    "totalPlayTime": 2,
+    "totalPlayTime": 5,
     "gameStats": {
       "Testing": {
         "xp": 400,
@@ -13,12 +13,17 @@
         "xp": 15,
         "playTime": 1,
         "sessions": 1
+      },
+      "Voice Channel": {
+        "xp": 3,
+        "playTime": 3,
+        "sessions": 3
       }
     },
     "guilds": [
       "1178311886064844870"
     ],
     "joinedAt": "2025-08-18T14:07:43.063Z",
-    "lastActive": "2025-08-18T14:24:07.163Z"
+    "lastActive": "2025-08-18T14:50:27.476Z"
   }
 }
