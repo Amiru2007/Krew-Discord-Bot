@@ -1,0 +1,267 @@
+const { SlashCommandBuilder, EmbedBuilder, PermissionFlagsBits } = require('discord.js');
+const fs = require('fs');
+const xpManager = require('../handlers/xpManager');
+const levelManager = require('../handlers/levelManager');
+const logger = require('../utils/logger');
+
+module.exports = {
+    data: new SlashCommandBuilder()
+        .setName('admin')
+        .setDescription('Admin commands for the Krew bot')
+        .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
+        .addSubcommand(subcommand =>
+            subcommand
+                .setName('addgame')
+                .setDescription('Add a game to the tracking list')
+                .addStringOption(option =>
+                    option.setName('name')
+                        .setDescription('Game name')
+                        .setRequired(true)
+                )
+                .addIntegerOption(option =>
+                    option.setName('xprate')
+                        .setDescription('XP per minute for this game')
+                        .setRequired(true)
+                        .setMinValue(1)
+                        .setMaxValue(100)
+                )
+        )
+        .addSubcommand(subcommand =>
+            subcommand
+                .setName('removegame')
+                .setDescription('Remove a game from the tracking list')
+                .addStringOption(option =>
+                    option.setName('name')
+                        .setDescription('Game name')
+                        .setRequired(true)
+                )
+        )
+        .addSubcommand(subcommand =>
+            subcommand
+                .setName('listgames')
+                .setDescription('List all tracked games')
+        )
+        .addSubcommand(subcommand =>
+            subcommand
+                .setName('leaderboard')
+                .setDescription('Show the server leaderboard')
+                .addIntegerOption(option =>
+                    option.setName('limit')
+                        .setDescription('Number of users to show (default: 10)')
+                        .setRequired(false)
+                        .setMinValue(5)
+                        .setMaxValue(25)
+                )
+        )
+        .addSubcommand(subcommand =>
+            subcommand
+                .setName('setlevelchannel')
+                .setDescription('Set the channel for level-up announcements')
+                .addChannelOption(option =>
+                    option.setName('channel')
+                        .setDescription('Channel for level-up announcements')
+                        .setRequired(true)
+                )
+        )
+        .addSubcommand(subcommand =>
+            subcommand
+                .setName('resetuser')
+                .setDescription('Reset a user\'s XP and level')
+                .addUserOption(option =>
+                    option.setName('user')
+                        .setDescription('User to reset')
+                        .setRequired(true)
+                )
+        ),
+    
+    async execute(interaction) {
+        const subcommand = interaction.options.getSubcommand();
+        
+        try {
+            switch (subcommand) {
+                case 'addgame':
+                    await this.addGame(interaction);
+                    break;
+                case 'removegame':
+                    await this.removeGame(interaction);
+                    break;
+                case 'listgames':
+                    await this.listGames(interaction);
+                    break;
+                case 'leaderboard':
+                    await this.showLeaderboard(interaction);
+                    break;
+                case 'setlevelchannel':
+                    await this.setLevelChannel(interaction);
+                    break;
+                case 'resetuser':
+                    await this.resetUser(interaction);
+                    break;
+            }
+        } catch (error) {
+            logger.error(`Error in admin command ${subcommand}:`, error);
+            await interaction.reply({
+                content: 'An error occurred while executing the admin command.',
+                ephemeral: true
+            });
+        }
+    },
+    
+    async addGame(interaction) {
+        const gameName = interaction.options.getString('name');
+        const xpRate = interaction.options.getInteger('xprate');
+        
+        const games = JSON.parse(fs.readFileSync('./config/games.json', 'utf8'));
+        
+        games[gameName] = {
+            xpPerMinute: xpRate,
+            isMultiplayer: true,
+            addedBy: interaction.user.id,
+            addedAt: new Date().toISOString()
+        };
+        
+        fs.writeFileSync('./config/games.json', JSON.stringify(games, null, 2));
+        
+        await interaction.reply({
+            content: `✅ Added **${gameName}** to the tracking list with ${xpRate} XP per minute.`,
+            ephemeral: false
+        });
+        
+        logger.info(`Game added: ${gameName} by ${interaction.user.tag}`);
+    },
+    
+    async removeGame(interaction) {
+        const gameName = interaction.options.getString('name');
+        
+        const games = JSON.parse(fs.readFileSync('./config/games.json', 'utf8'));
+        
+        if (!games[gameName]) {
+            return await interaction.reply({
+                content: `❌ **${gameName}** is not in the tracking list.`,
+                ephemeral: true
+            });
+        }
+        
+        delete games[gameName];
+        fs.writeFileSync('./config/games.json', JSON.stringify(games, null, 2));
+        
+        await interaction.reply({
+            content: `✅ Removed **${gameName}** from the tracking list.`,
+            ephemeral: false
+        });
+        
+        logger.info(`Game removed: ${gameName} by ${interaction.user.tag}`);
+    },
+    
+    async listGames(interaction) {
+        const games = JSON.parse(fs.readFileSync('./config/games.json', 'utf8'));
+        
+        if (Object.keys(games).length === 0) {
+            return await interaction.reply({
+                content: '📝 No games are currently being tracked. Use `/admin addgame` to add games.',
+                ephemeral: true
+            });
+        }
+        
+        const gameList = Object.entries(games)
+            .map(([name, config]) => `**${name}**: ${config.xpPerMinute} XP/min`)
+            .join('\n');
+        
+        const embed = new EmbedBuilder()
+            .setTitle('🎮 Tracked Multiplayer Games')
+            .setDescription(gameList)
+            .setColor('#0099ff')
+            .setFooter({ text: `Total: ${Object.keys(games).length} games` })
+            .setTimestamp();
+        
+        await interaction.reply({ embeds: [embed] });
+    },
+    
+    async showLeaderboard(interaction) {
+        const limit = interaction.options.getInteger('limit') || 10;
+        const users = JSON.parse(fs.readFileSync('./data/users.json', 'utf8'));
+        
+        if (Object.keys(users).length === 0) {
+            return await interaction.reply({
+                content: '📊 No users have earned XP yet. Play some multiplayer games to get started!',
+                ephemeral: true
+            });
+        }
+        
+        // Filter users from this guild only
+        const guildMembers = await interaction.guild.members.fetch();
+        const guildUsers = Object.entries(users)
+            .filter(([userId]) => guildMembers.has(userId))
+            .sort((a, b) => b[1].totalXp - a[1].totalXp)
+            .slice(0, limit);
+        
+        if (guildUsers.length === 0) {
+            return await interaction.reply({
+                content: '📊 No users in this server have earned XP yet.',
+                ephemeral: true
+            });
+        }
+        
+        const leaderboard = guildUsers
+            .map(([userId, userData], index) => {
+                const member = guildMembers.get(userId);
+                const username = member ? member.displayName : 'Unknown User';
+                const level = levelManager.calculateLevel(userData.totalXp);
+                const medal = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : '🏅';
+                
+                return `${medal} **${index + 1}.** ${username} - Level ${level} (${userData.totalXp} XP)`;
+            })
+            .join('\n');
+        
+        const embed = new EmbedBuilder()
+            .setTitle('🏆 Server Leaderboard')
+            .setDescription(leaderboard)
+            .setColor('#gold')
+            .setFooter({ text: `Showing top ${guildUsers.length} players` })
+            .setTimestamp();
+        
+        await interaction.reply({ embeds: [embed] });
+    },
+    
+    async setLevelChannel(interaction) {
+        const channel = interaction.options.getChannel('channel');
+        
+        const guilds = JSON.parse(fs.readFileSync('./data/guilds.json', 'utf8'));
+        
+        if (!guilds[interaction.guild.id]) {
+            guilds[interaction.guild.id] = {};
+        }
+        
+        guilds[interaction.guild.id].levelUpChannel = channel.id;
+        fs.writeFileSync('./data/guilds.json', JSON.stringify(guilds, null, 2));
+        
+        await interaction.reply({
+            content: `✅ Level-up announcements will now be sent to ${channel}.`,
+            ephemeral: false
+        });
+        
+        logger.info(`Level channel set to ${channel.name} in guild ${interaction.guild.name}`);
+    },
+    
+    async resetUser(interaction) {
+        const user = interaction.options.getUser('user');
+        const users = JSON.parse(fs.readFileSync('./data/users.json', 'utf8'));
+        
+        if (!users[user.id]) {
+            return await interaction.reply({
+                content: `❌ ${user.username} is not registered in the system.`,
+                ephemeral: true
+            });
+        }
+        
+        delete users[user.id];
+        fs.writeFileSync('./data/users.json', JSON.stringify(users, null, 2));
+        
+        await interaction.reply({
+            content: `✅ Reset ${user.username}'s XP and level data.`,
+            ephemeral: false
+        });
+        
+        logger.info(`User reset: ${user.tag} by ${interaction.user.tag}`);
+    }
+};

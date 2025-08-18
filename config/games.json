@@ -1,0 +1,62 @@
+{
+  "Valorant": {
+    "xpPerMinute": 15,
+    "isMultiplayer": true,
+    "addedBy": "system",
+    "addedAt": "2025-08-18T00:00:00.000Z"
+  },
+  "League of Legends": {
+    "xpPerMinute": 12,
+    "isMultiplayer": true,
+    "addedBy": "system",
+    "addedAt": "2025-08-18T00:00:00.000Z"
+  },
+  "Counter-Strike 2": {
+    "xpPerMinute": 18,
+    "isMultiplayer": true,
+    "addedBy": "system",
+    "addedAt": "2025-08-18T00:00:00.000Z"
+  },
+  "Overwatch 2": {
+    "xpPerMinute": 14,
+    "isMultiplayer": true,
+    "addedBy": "system",
+    "addedAt": "2025-08-18T00:00:00.000Z"
+  },
+  "Rocket League": {
+    "xpPerMinute": 10,
+    "isMultiplayer": true,
+    "addedBy": "system",
+    "addedAt": "2025-08-18T00:00:00.000Z"
+  },
+  "Apex Legends": {
+    "xpPerMinute": 16,
+    "isMultiplayer": true,
+    "addedBy": "system",
+    "addedAt": "2025-08-18T00:00:00.000Z"
+  },
+  "Call of Duty: Modern Warfare III": {
+    "xpPerMinute": 17,
+    "isMultiplayer": true,
+    "addedBy": "system",
+    "addedAt": "2025-08-18T00:00:00.000Z"
+  },
+  "Fortnite": {
+    "xpPerMinute": 13,
+    "isMultiplayer": true,
+    "addedBy": "system",
+    "addedAt": "2025-08-18T00:00:00.000Z"
+  },
+  "Dota 2": {
+    "xpPerMinute": 20,
+    "isMultiplayer": true,
+    "addedBy": "system",
+    "addedAt": "2025-08-18T00:00:00.000Z"
+  },
+  "Rainbow Six Siege": {
+    "xpPerMinute": 15,
+    "isMultiplayer": true,
+    "addedBy": "system",
+    "addedAt": "2025-08-18T00:00:00.000Z"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "baseXp": 100,
+  "multiplier": 1.5,
+  "maxLevel": 200,
+  "description": "Level system configuration for Krew bot",
+  "levelFormula": "Exponential scaling with base XP and multiplier",
+  "examples": {
+    "level_1": 0,
+    "level_2": 100,
+    "level_3": 250,
+    "level_4": 475,
+    "level_5": 812,
+    "level_10": 5731,
+    "level_20": 191406,
+    "level_50": "~86 million XP"
+  }
+}
