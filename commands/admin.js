@@ -55,6 +55,23 @@ module.exports = {
         )
         .addSubcommand(subcommand =>
             subcommand
+                .setName('testxp')
+                .setDescription('Test XP system by manually awarding XP')
+                .addUserOption(option =>
+                    option.setName('user')
+                        .setDescription('User to award XP to')
+                        .setRequired(true)
+                )
+                .addIntegerOption(option =>
+                    option.setName('amount')
+                        .setDescription('Amount of XP to award')
+                        .setRequired(true)
+                        .setMinValue(1)
+                        .setMaxValue(1000)
+                )
+        )
+        .addSubcommand(subcommand =>
+            subcommand
                 .setName('setlevelchannel')
                 .setDescription('Set the channel for level-up announcements')
                 .addChannelOption(option =>
@@ -96,6 +113,9 @@ module.exports = {
                     break;
                 case 'resetuser':
                     await this.resetUser(interaction);
+                    break;
+                case 'testxp':
+                    await this.testXp(interaction);
                     break;
             }
         } catch (error) {
@@ -263,5 +283,43 @@ module.exports = {
         });
         
         logger.info(`User reset: ${user.tag} by ${interaction.user.tag}`);
+    },
+    
+    async testXp(interaction) {
+        const user = interaction.options.getUser('user');
+        const amount = interaction.options.getInteger('amount');
+        
+        try {
+            // Manually award XP using the xpManager
+            const levelBefore = xpManager.getUserData(user.id) ? 
+                levelManager.calculateLevel(xpManager.getUserData(user.id).totalXp) : 1;
+            
+            await xpManager.addXp(user.id, interaction.guild.id, 'Testing', amount, 1);
+            
+            const userData = xpManager.getUserData(user.id);
+            const levelAfter = levelManager.calculateLevel(userData.totalXp);
+            
+            const embed = new EmbedBuilder()
+                .setTitle('🧪 XP Test Results')
+                .setDescription(`Successfully awarded ${amount} XP to ${user.username}`)
+                .setColor('#00ff00')
+                .addFields(
+                    { name: 'Level Before', value: levelBefore.toString(), inline: true },
+                    { name: 'Level After', value: levelAfter.toString(), inline: true },
+                    { name: 'Total XP', value: userData.totalXp.toString(), inline: true }
+                )
+                .setTimestamp();
+            
+            await interaction.reply({ embeds: [embed] });
+            
+            logger.info(`Test XP awarded: ${amount} XP to ${user.tag} by ${interaction.user.tag}`);
+            
+        } catch (error) {
+            logger.error('Error in testXp:', error);
+            await interaction.reply({
+                content: `❌ Failed to award XP: ${error.message}`,
+                ephemeral: true
+            });
+        }
     }
 };

@@ -82,12 +82,10 @@ class Logger {
     }
     
     debug(message, ...args) {
-        // Only log debug messages if NODE_ENV is development
-        if (process.env.NODE_ENV === 'development') {
-            const formatted = this.formatMessage('debug', message, ...args);
-            console.log(formatted);
-            this.writeToFile(formatted);
-        }
+        // Always log debug messages for troubleshooting
+        const formatted = this.formatMessage('debug', message, ...args);
+        console.log(formatted);
+        this.writeToFile(formatted);
     }
     
     // Clean up old log files on startup

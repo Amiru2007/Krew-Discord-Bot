@@ -37,6 +37,16 @@ class GameTracker {
             const currentActivity = this.getCurrentGame(newPresence);
             const wasPlaying = this.activeUsers.has(userId);
             
+            // Debug logging
+            if (currentActivity) {
+                logger.debug(`${member.user.tag} is playing: ${currentActivity.name}`);
+                if (games[currentActivity.name]) {
+                    logger.debug(`Game ${currentActivity.name} is tracked!`);
+                } else {
+                    logger.debug(`Game ${currentActivity.name} is NOT tracked`);
+                }
+            }
+            
             // User stopped playing or switched games
             if (wasPlaying) {
                 const activeSession = this.activeUsers.get(userId);
@@ -50,8 +60,19 @@ class GameTracker {
             
             // User started playing a tracked multiplayer game
             if (currentActivity && games[currentActivity.name] && !wasPlaying) {
-                // Check if user is in a party/group (indicates multiplayer)
-                if (this.isMultiplayerSession(currentActivity)) {
+                logger.debug(`Checking multiplayer status for ${currentActivity.name}...`);
+                logger.debug(`Activity details:`, {
+                    name: currentActivity.name,
+                    details: currentActivity.details,
+                    state: currentActivity.state,
+                    party: currentActivity.party
+                });
+                
+                // For testing, let's be more lenient with multiplayer detection
+                const isMultiplayer = this.isMultiplayerSession(currentActivity);
+                logger.debug(`Is multiplayer: ${isMultiplayer}`);
+                
+                if (isMultiplayer) {
                     this.activeUsers.set(userId, {
                         game: currentActivity.name,
                         startTime: Date.now(),
@@ -60,6 +81,8 @@ class GameTracker {
                     });
                     
                     logger.info(`Started tracking ${currentActivity.name} for ${member.user.tag}`);
+                } else {
+                    logger.debug(`Not tracking ${currentActivity.name} for ${member.user.tag} - not detected as multiplayer`);
                 }
             }
             
@@ -81,25 +104,40 @@ class GameTracker {
     }
     
     isMultiplayerSession(activity) {
-        // Check various indicators that suggest multiplayer gameplay
-        if (!activity.party && !activity.details && !activity.state) {
-            return false; // Likely single player if no rich presence
-        }
+        // For testing purposes, let's assume all tracked games are multiplayer by default
+        // since we only track multiplayer games in our config
         
-        // Check for party information
+        // Check for party information first (most reliable)
         if (activity.party && activity.party.size && activity.party.size[0] > 1) {
+            logger.debug(`Multiplayer detected via party size: ${activity.party.size[0]}`);
             return true;
         }
         
         // Check for multiplayer keywords in details/state
         const multiplayerKeywords = [
             'party', 'squad', 'team', 'lobby', 'match', 'online',
-            'multiplayer', 'co-op', 'pvp', 'battle', 'ranked'
+            'multiplayer', 'co-op', 'pvp', 'battle', 'ranked',
+            'competitive', 'unrated', 'deathmatch', 'spike rush'
         ];
         
         const activityText = `${activity.details || ''} ${activity.state || ''}`.toLowerCase();
+        const hasKeyword = multiplayerKeywords.some(keyword => activityText.includes(keyword));
         
-        return multiplayerKeywords.some(keyword => activityText.includes(keyword));
+        if (hasKeyword) {
+            logger.debug(`Multiplayer detected via keywords in: "${activityText}"`);
+            return true;
+        }
+        
+        // For games like Valorant, if we have any rich presence data, assume it's multiplayer
+        // since the game is inherently multiplayer
+        const alwaysMultiplayerGames = ['Valorant', 'League of Legends', 'Counter-Strike 2', 'Overwatch 2'];
+        if (alwaysMultiplayerGames.includes(activity.name) && (activity.details || activity.state)) {
+            logger.debug(`Multiplayer assumed for ${activity.name} with rich presence`);
+            return true;
+        }
+        
+        logger.debug(`Not detected as multiplayer - no party, keywords, or known multiplayer game`);
+        return false;
     }
     
     async endGameSession(userId, session) {
