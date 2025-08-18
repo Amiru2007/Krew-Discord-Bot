@@ -48,14 +48,47 @@ const initializeHandlers = () => {
     logger.info('All handlers initialized');
 };
 
+// Deploy slash commands to Discord
+const deployCommands = async () => {
+    try {
+        const { REST, Routes } = require('discord.js');
+        const commands = [];
+        
+        // Collect all command data
+        client.commands.forEach(command => {
+            commands.push(command.data.toJSON());
+        });
+        
+        const rest = new REST({ version: '10' }).setToken(process.env.DISCORD_TOKEN);
+        
+        logger.info(`Deploying ${commands.length} slash commands...`);
+        
+        // Deploy commands globally
+        await rest.put(
+            Routes.applicationCommands(client.user.id),
+            { body: commands }
+        );
+        
+        logger.info('Successfully deployed slash commands!');
+        console.log('✓ Slash commands are now available in Discord');
+        
+    } catch (error) {
+        logger.error('Failed to deploy commands:', error);
+        console.log('❌ Failed to deploy slash commands - they may not appear in Discord');
+    }
+};
+
 // Bot ready event
-client.once('ready', () => {
+client.once('ready', async () => {
     logger.info(`${client.user.tag} is now online and ready!`);
     console.log(`${client.user.tag} is now online and ready!`);
     
     // Load commands and initialize handlers
     loadCommands();
     initializeHandlers();
+    
+    // Deploy commands to Discord
+    await deployCommands();
     
     // Set bot activity
     const { ActivityType } = require('discord.js');
