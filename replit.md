@@ -41,6 +41,8 @@ Preferred communication style: Simple, everyday language.
 ### Logging and Monitoring
 - **Structured Logging**: Comprehensive logging system with file rotation and size management
 - **Error Handling**: Graceful error recovery with detailed logging for troubleshooting
+- **Health Check Server**: Express server on port 5000 for external uptime monitoring
+- **24/7 Uptime Support**: Compatible with UptimeRobot and other monitoring services
 
 ## External Dependencies
 
@@ -51,6 +53,7 @@ Preferred communication style: Simple, everyday language.
 ### Runtime Environment
 - **Node.js**: JavaScript runtime environment for server-side execution
 - **File System**: Native Node.js fs module for JSON data persistence
+- **Express**: Web server for health check endpoints and 24/7 uptime monitoring
 
 ### Game Database
 - **Pre-configured Games**: Built-in support for popular games including Valorant, League of Legends, Counter-Strike 2, Overwatch 2, and others

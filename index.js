@@ -4,6 +4,9 @@ const fs = require('fs');
 const path = require('path');
 const logger = require('./utils/logger');
 
+// Start health check server for UptimeRobot
+require('./server');
+
 // Load handlers
 const gameTracker = require('./handlers/gameTracker');
 const xpManager = require('./handlers/xpManager');
