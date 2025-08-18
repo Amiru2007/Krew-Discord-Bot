@@ -11,6 +11,7 @@ require('./server');
 const gameTracker = require('./handlers/gameTracker');
 const xpManager = require('./handlers/xpManager');
 const levelManager = require('./handlers/levelManager');
+const voiceTracker = require('./handlers/voiceTracker');
 
 // Initialize Discord client
 const client = new Client({
@@ -19,7 +20,8 @@ const client = new Client({
         GatewayIntentBits.GuildMembers,
         GatewayIntentBits.GuildPresences,
         GatewayIntentBits.GuildMessages,
-        GatewayIntentBits.MessageContent
+        GatewayIntentBits.MessageContent,
+        GatewayIntentBits.GuildVoiceStates
     ]
 });
 
@@ -48,6 +50,7 @@ const initializeHandlers = () => {
     gameTracker.initialize(client);
     xpManager.initialize();
     levelManager.initialize();
+    voiceTracker.initialize(client);
     logger.info('All handlers initialized');
 };
 
@@ -138,6 +141,15 @@ client.on('presenceUpdate', async (oldPresence, newPresence) => {
         await gameTracker.handlePresenceUpdate(oldPresence, newPresence);
     } catch (error) {
         logger.error('Error handling presence update:', error);
+    }
+});
+
+// Voice state update tracking for voice channel XP
+client.on('voiceStateUpdate', async (oldState, newState) => {
+    try {
+        await voiceTracker.handleVoiceStateUpdate(oldState, newState);
+    } catch (error) {
+        logger.error('Error handling voice state update:', error);
     }
 });
 

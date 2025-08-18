@@ -89,6 +89,27 @@ module.exports = {
                         .setDescription('User to reset')
                         .setRequired(true)
                 )
+        )
+        .addSubcommand(subcommand =>
+            subcommand
+                .setName('voicexp')
+                .setDescription('Manage voice channel XP settings')
+                .addStringOption(option =>
+                    option.setName('action')
+                        .setDescription('Action to perform')
+                        .setRequired(true)
+                        .addChoices(
+                            { name: 'View Current Rate', value: 'view' },
+                            { name: 'Set Rate', value: 'set' }
+                        )
+                )
+                .addIntegerOption(option =>
+                    option.setName('rate')
+                        .setDescription('XP per minute for voice channels (1-10)')
+                        .setRequired(false)
+                        .setMinValue(1)
+                        .setMaxValue(10)
+                )
         ),
     
     async execute(interaction) {
@@ -116,6 +137,9 @@ module.exports = {
                     break;
                 case 'testxp':
                     await this.testXp(interaction);
+                    break;
+                case 'voicexp':
+                    await this.manageVoiceXp(interaction);
                     break;
             }
         } catch (error) {
@@ -318,6 +342,63 @@ module.exports = {
             logger.error('Error in testXp:', error);
             await interaction.reply({
                 content: `❌ Failed to award XP: ${error.message}`,
+                ephemeral: true
+            });
+        }
+    },
+    
+    async manageVoiceXp(interaction) {
+        const voiceTracker = require('../handlers/voiceTracker');
+        const action = interaction.options.getString('action');
+        const rate = interaction.options.getInteger('rate');
+        
+        try {
+            if (action === 'view') {
+                const currentRate = voiceTracker.getVoiceXpRate();
+                const activeUsers = voiceTracker.getActiveVoiceUsers();
+                
+                const embed = new EmbedBuilder()
+                    .setTitle('🎤 Voice Channel XP Settings')
+                    .setColor('#9b59b6')
+                    .addFields(
+                        { name: 'Current Rate', value: `${currentRate} XP per minute`, inline: true },
+                        { name: 'Active Voice Users', value: activeUsers.length.toString(), inline: true }
+                    )
+                    .setFooter({ text: 'Users earn XP for being in voice channels' })
+                    .setTimestamp();
+                
+                await interaction.reply({ embeds: [embed] });
+                
+            } else if (action === 'set') {
+                if (!rate) {
+                    return await interaction.reply({
+                        content: '❌ Please specify a rate (1-10 XP per minute) when setting voice XP.',
+                        ephemeral: true
+                    });
+                }
+                
+                const oldRate = voiceTracker.getVoiceXpRate();
+                voiceTracker.setVoiceXpRate(rate);
+                
+                const embed = new EmbedBuilder()
+                    .setTitle('✅ Voice XP Rate Updated')
+                    .setColor('#00ff00')
+                    .addFields(
+                        { name: 'Previous Rate', value: `${oldRate} XP/min`, inline: true },
+                        { name: 'New Rate', value: `${rate} XP/min`, inline: true }
+                    )
+                    .setDescription('Voice channel XP rate has been updated successfully.')
+                    .setTimestamp();
+                
+                await interaction.reply({ embeds: [embed] });
+                
+                logger.info(`Voice XP rate changed from ${oldRate} to ${rate} by ${interaction.user.tag}`);
+            }
+            
+        } catch (error) {
+            logger.error('Error in manageVoiceXp:', error);
+            await interaction.reply({
+                content: '❌ Failed to manage voice XP settings.',
                 ephemeral: true
             });
         }

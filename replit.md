@@ -8,6 +8,14 @@ Krew is a Discord bot designed to track gaming activity and reward users with an
 
 Preferred communication style: Simple, everyday language.
 
+## Recent Changes (August 18, 2025)
+- Added support for cracked multiplayer games from game3rb with onlinefix
+- Implemented voice channel XP tracking (1 XP per minute by default)
+- Added case-insensitive game detection for all Discord activities
+- Integrated UptimeRobot health check server for 24/7 uptime
+- Added `/admin voicexp` command for voice XP management
+- Updated bot to track any configured games regardless of multiplayer status
+
 ## System Architecture
 
 ### Core Bot Framework
@@ -26,7 +34,9 @@ Preferred communication style: Simple, everyday language.
 ### Game Tracking System
 - **Presence Monitoring**: Listens to Discord Rich Presence updates to detect game activity
 - **Configured Game Detection**: Tracks any games in the configured games list, regardless of multiplayer status
+- **Case-Insensitive Matching**: Handles different capitalizations (e.g., "VALORANT" matches "Valorant")
 - **Session Management**: Tracks start/end times and calculates playtime for XP calculation
+- **Voice Channel Tracking**: Awards XP for time spent in voice channels (configurable rate)
 
 ### XP and Leveling System
 - **Time-based Rewards**: XP awarded per minute of gameplay, with different rates per game
